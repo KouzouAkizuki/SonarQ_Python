@@ -9,7 +9,7 @@ REM Crear directorio out si no existe
 if not exist out mkdir out
 
 REM Compilar
-javac -encoding UTF-8 -cp "ANTLR/*;gen" src/*.java -d out
+javac -encoding UTF-8 -cp "ANTLR/*;gen" src/*.java grammar/*.java -d out
 
 if %ERRORLEVEL% NEQ 0 (
     echo.

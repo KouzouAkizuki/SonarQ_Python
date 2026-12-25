@@ -185,7 +185,7 @@ java -jar ANTLR/antlr-4.13.1-complete.jar -Dlanguage=Java -visitor -listener -o 
 chcp 65001
 
 # Compilar todas las clases Java
-javac -encoding UTF-8 -cp "ANTLR/*;gen" -d out src/*.java
+javac -encoding UTF-8 -cp "ANTLR/*;gen" -d out src/*.java grammar/*.java
 ```
 
 ### Paso 3: Verificar la Compilación
@@ -521,7 +521,7 @@ Error: Could not find or load main class Main
 ```
 **Solución:** Verificar que las clases estén compiladas en `out/`:
 ```powershell
-javac -encoding UTF-8 -cp "ANTLR/*;gen" -d out src/*.java
+javac -encoding UTF-8 -cp "ANTLR/*;gen" -d out src/*.java grammar/*.java
 ```
 
 ### Error: Parser no encontrado

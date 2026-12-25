@@ -306,7 +306,7 @@ Detecta borrado de archivos con rutas controladas por el usuario.
 Compilar:
 
 ```powershell
-javac -cp ANTLR\antlr-4.13.1-complete.jar -d out gen\*.java src\*.java
+javac -cp ANTLR\antlr-4.13.1-complete.jar -d out gen\*.java src\*.java grammar\*.java
 ```
 
 Ejecutar un test individual:
