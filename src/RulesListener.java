@@ -36,6 +36,7 @@ public class RulesListener {
             new UnsafeArchiveExtractionRule(),
             new UnsafeFilePermissionsRule(),
             new DangerousFileDeleteRule(),
+            new DeepNestingRule(),
             new CyclomaticComplexityRule(),
             new LongMethodRule(),
             new MagicNumbersRule(),

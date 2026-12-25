@@ -4,12 +4,22 @@ import org.antlr.v4.runtime.tree.*;
 import java.util.List;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
-        if (args.length == 0) {
+    public static void main(String[] args) {
+        if (args.length != 1) {
             System.err.println("Uso: java Main <archivo>");
+            System.exit(2);
             return;
         }
-        CharStream input = CharStreams.fromFileName(args[0]);
+        CharStream input;
+        try {
+            input = CharStreams.fromPath(
+                    java.nio.file.Path.of(args[0]),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            System.err.println("No se pudo leer el archivo: " + args[0]);
+            System.exit(2);
+            return;
+        }
         PythonLexer lexer = new PythonLexer(input);
 
         lexer.removeErrorListeners();

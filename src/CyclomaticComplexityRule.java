@@ -55,7 +55,7 @@ public class CyclomaticComplexityRule extends AnalysisRule {
     }
 
     private static String label(Fn fn) {
-        return (fn.isLambda() ? "Lambda" : "Función") + " '" + fn.name();
+        return (fn.isLambda() ? "Lambda" : "Función") + " '" + fn.name() + "'";
     }
 
     // ─────────── Overrides ───────────
