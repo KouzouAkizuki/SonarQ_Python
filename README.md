@@ -8,9 +8,9 @@
    - [Librerías Python](#librerías-python-para-archivos-de-prueba)
    - [Estructura de Directorios](#estructura-de-directorios)
 3. [Compilación](#compilación)
-   - [Paso 1: Generar el Parser](#paso-1-generar-el-parser-de-python-si-no-existe-gen)
-   - [Paso 2: Compilar el Código Java](#paso-2-compilar-el-código-java)
-   - [Paso 3: Verificar la Compilación](#paso-3-verificar-la-compilación)
+   - [Requisito: Maven](#requisito-maven)
+   - [Compilar y Empaquetar](#compilar-y-empaquetar)
+   - [Ejecutar Pruebas](#ejecutar-pruebas)
 4. [Uso](#uso)
    - [Comando Básico](#comando-básico)
    - [Ejemplos de Uso](#ejemplos-de-uso)
@@ -95,9 +95,13 @@ Este proyecto implementa un analizador estático para Python inspirado en SonarQ
 ## Prerrequisitos
 
 ### Software Requerido
-- **Java JDK 11 o superior**
-- **ANTLR 4.13.1** (incluido en `ANTLR/`)
+- **Java JDK 17 o superior** (probado con JDK 25)
+- **Apache Maven 3.8 o superior**
 - **Python 3.x** (para ejecutar los archivos de prueba)
+
+> **Nota:** No se necesita instalar ANTLR por separado. El parser se genera
+> automáticamente durante el build de Maven (`antlr4-maven-plugin`) y las
+> dependencias (ANTLR 4.13.1 y JUnit 5) se descargan del repositorio Maven Central.
 
 ### Librerías Python (para archivos de prueba)
 ```bash
@@ -107,13 +111,11 @@ pip install pyyaml pycryptodome
 ### Estructura de Directorios
 ```
 SonarQ_Python/
-├── ANTLR/                      # JARs de ANTLR4
-│   ├── antlr-4.13.1-complete.jar
-│   └── antlr-runtime-4.13.1.jar
-├── gen/                        # Parser generado por ANTLR
-│   ├── PythonLexer.java
-│   ├── PythonParser.java
-│   └── ...
+├── pom.xml                     # Build Maven (dependencias, parser, pruebas)
+├── grammar/                    # Gramática ANTLR de Python
+│   ├── PythonLexer.g4
+│   ├── PythonParser.g4
+│   └── PythonLexerBase.java    # Superclase del lexer (MIT, R. Einhorn)
 ├── src/                        # Código fuente Java (38 reglas)
 │   ├── Main.java               # Punto de entrada
 │   ├── RulesListener.java      # Orquestador de reglas
@@ -157,42 +159,51 @@ SonarQ_Python/
 │       ├── UnusedImportsRule.java
 │       ├── DeadCodeRule.java
 │       └── TodoCommentsRule.java
-├── input/                      # Archivos Python de prueba
-│   ├── TestDemoVulnerable.py
-│   ├── TestDemoSeguro.py
-│   ├── TestPresentacionVulnerable.py
-│   └── TestPresentacionSeguro.py
-├── out/                        # Clases Java compiladas
-└── grammar/                    # Gramática ANTLR de Python
-    ├── PythonLexer.g4
-    └── PythonParser.g4
+├── input/                      # Archivos Python de prueba (Test01.py ... Test54.py)
+├── test/                       # Archivos Python vulnerable/seguro por regla
+├── src/test/java/              # Pruebas JUnit 5
+│   ├── Analyzer.java           # Helper de análisis en memoria
+│   ├── IssueFormatTest.java
+│   ├── SecurityRuleUtilTest.java
+│   ├── GoldenFileTest.java
+│   ├── DeadCodeRuleTest.java
+│   └── DangerousFileDeleteRuleTest.java
+└── target/                     # Generado por Maven (no se versiona)
 ```
 
 ---
 
 ## Compilación
 
-### Paso 1: Generar el Parser de Python (si no existe `gen/`)
+El proyecto usa **Maven** como único sistema de build. Todo (generación del
+parser ANTLR, compilación, pruebas y empaquetado) se hace en un solo paso.
+
+### Requisito: Maven
+Verifica que Maven esté instalado:
 ```powershell
-# Desde el directorio raíz del proyecto
-java -jar ANTLR/antlr-4.13.1-complete.jar -Dlanguage=Java -visitor -listener -o gen grammar/PythonParser.g4 grammar/PythonLexer.g4
+mvn -version
 ```
 
-### Paso 2: Compilar el Código Java
+### Compilar y Empaquetar
 ```powershell
-# Configurar encoding UTF-8 para PowerShell
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-chcp 65001
-
-# Compilar todas las clases Java
-javac -encoding UTF-8 -cp "ANTLR/*;gen" -d out src/*.java grammar/*.java
+# Desde el directorio raíz del proyecto (donde está pom.xml)
+mvn clean package
 ```
 
-### Paso 3: Verificar la Compilación
+Esto ejecuta, en orden:
+1. `antlr4-maven-plugin` — genera `PythonLexer.java`, `PythonParser.java`,
+   visitor y listener desde `grammar/*.g4` hacia `target/generated-sources/antlr4/`
+   (copiando antes la superclase `PythonLexerBase.java` del proyecto)
+2. `maven-compiler-plugin` — compila `src/` + fuentes generadas
+3. `maven-surefire-plugin` — ejecuta las pruebas JUnit 5 de `src/test/java/`
+4. `maven-jar-plugin` — genera `target/sonarq-python-1.0.0.jar`
+
+### Ejecutar Pruebas
 ```powershell
-# Debe existir el directorio out/ con las clases compiladas
-dir out
+mvn test
 ```
+
+Salida esperada: **19/19 pruebas verdes** (Tests run: 19, Failures: 0, Errors: 0).
 
 ---
 
@@ -200,19 +211,14 @@ dir out
 
 ### Comando Básico
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/archivo.py
-```
-
-**Nota para Linux/Mac:** Usar `:` en lugar de `;` como separador de classpath:
-```bash
-java -cp "out:ANTLR/*:gen" Main input/archivo.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
 ```
 
 ### Ejemplos de Uso
 
 #### 1. Analizar Código Vulnerable (Demo Simple)
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/TestDemoVulnerable.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
 ```
 
 **Salida Esperada:**
@@ -229,7 +235,7 @@ Tiempo estimado de corrección: 1h
 
 #### 2. Analizar Código Seguro (Demo Simple)
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/TestDemoSeguro.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test02.py"
 ```
 
 **Salida Esperada:**
@@ -244,7 +250,7 @@ Tiempo estimado de corrección: 0min
 
 #### 3. Analizar Código Vulnerable Completo
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/TestPresentacionVulnerable.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
 ```
 
 **Salida Esperada:**
@@ -285,7 +291,7 @@ Tiempo estimado de corrección: 16h 30min
 
 #### 4. Analizar Código Seguro Completo
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/TestPresentacionSeguro.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test02.py"
 ```
 
 **Salida Esperada:**
@@ -515,34 +521,34 @@ encrypted, auth_tag = cipher.encrypt_and_digest(data)
 
 ## Solución de Problemas
 
-### Error: ClassNotFoundException
+### Error: `mvn` no se reconoce como comando
+**Solución:** Instalar Apache Maven 3.8+ y verificar con `mvn -version`.
+El proyecto no requiere instalar ANTLR por separado: el parser se genera en el build.
+
+### Error: ClassNotFoundException al ejecutar Main
 ```
 Error: Could not find or load main class Main
 ```
-**Solución:** Verificar que las clases estén compiladas en `out/`:
+**Solución:** Compilar primero con Maven:
 ```powershell
-javac -encoding UTF-8 -cp "ANTLR/*;gen" -d out src/*.java grammar/*.java
+mvn clean package
 ```
 
-### Error: Parser no encontrado
+### Error: Parser no encontrado (PythonParser)
 ```
 Exception in thread "main" java.lang.NoClassDefFoundError: PythonParser
 ```
-**Solución:** Generar el parser con ANTLR:
+**Solución:** Ejecutar el build completo, que regenera el parser desde `grammar/*.g4`:
 ```powershell
-java -jar ANTLR/antlr-4.13.1-complete.jar -Dlanguage=Java -visitor -listener -o gen grammar/PythonParser.g4 grammar/PythonLexer.g4
+mvn clean package
 ```
 
-### Error: Separador de classpath incorrecto
-**Windows:** Usar `;` como separador
+### Error: Las pruebas fallan
+**Solución:** Verificar que se tenga JDK 17+ (`mvn -version`) y ejecutar:
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/test.py
+mvn clean test
 ```
-
-**Linux/Mac:** Usar `:` como separador
-```bash
-java -cp "out:ANTLR/*:gen" Main input/test.py
-```
+Si el problema persiste, borrar la caché local: `mvn dependency:purge-local-repository`.
 
 ### Error: Encoding UTF-8
 Si aparecen caracteres extraños en la salida:
@@ -596,7 +602,7 @@ def buscar_usuario(username):
 
 **Comando:**
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/ejemplo_limpio.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/ejemplo_limpio.py"
 ```
 
 **Salida:**
@@ -634,7 +640,7 @@ def procesar_usuario(username, password):
 
 **Comando:**
 ```powershell
-java -cp "out;ANTLR/*;gen" Main input/ejemplo_vulnerable.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/ejemplo_vulnerable.py"
 ```
 
 **Salida:**

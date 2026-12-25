@@ -303,27 +303,29 @@ Detecta borrado de archivos con rutas controladas por el usuario.
 
 ## Comandos de prueba
 
-Compilar:
+El proyecto usa Maven como unico sistema de build (ver [README.md](README.md)).
+
+Compilar y ejecutar las pruebas JUnit:
 
 ```powershell
-javac -cp ANTLR\antlr-4.13.1-complete.jar -d out gen\*.java src\*.java grammar\*.java
+mvn clean package
 ```
 
-Ejecutar un test individual:
+Ejecutar un test individual (analizar un archivo de prueba):
 
 ```powershell
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test10.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test10.py"
 ```
 
 Ejecutar otros tests cambiando el nombre del archivo:
 
 ```powershell
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test14.py
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test15.py
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test16.py
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test17.py
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test50.py
-java -cp "out;ANTLR\antlr-4.13.1-complete.jar" Main input\Test52.py
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test14.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test15.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test16.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test17.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test50.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test52.py"
 ```
 
 Nota: cuando se detectan incidencias `CRITICAL` o `HIGH`, el programa termina
