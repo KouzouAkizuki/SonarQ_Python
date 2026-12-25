@@ -50,7 +50,7 @@ public final class SecurityRuleUtil {
     }
 
     public static boolean isStringOrBytesLiteral(String text) {
-        return text != null && text.replaceFirst("(?i)^[bruf]{0,4}", "").matches("^[\"'].*");
+        return text != null && text.replaceFirst("(?i)^[brurf]{0,3}", "").matches("^[\"'].*");
     }
 
     public static String stripQuotes(String text) {

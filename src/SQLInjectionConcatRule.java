@@ -21,7 +21,7 @@ public class SQLInjectionConcatRule extends AnalysisRule {
 
     // ----------- Metodos -----------
     private void rememberDynamicSql(String target, ParserRuleContext value) {
-        String variable = simpleName(target);
+        String variable = SecurityRuleUtil.simpleName(target);
         if (variable == null) return;
 
         if (isDynamicSql(value)) {
@@ -36,7 +36,7 @@ public class SQLInjectionConcatRule extends AnalysisRule {
     private void checkSqlExecution(PythonParser.PrimaryContext ctx) {
         if (!isSqlExecutionCall(ctx)) return;
 
-        ParserRuleContext firstArg = firstArgument(ctx.arguments());
+        ParserRuleContext firstArg = SecurityRuleUtil.firstArgument(ctx.arguments());
         if (firstArg == null) return;
 
         String reason = null;
@@ -55,11 +55,6 @@ public class SQLInjectionConcatRule extends AnalysisRule {
     }
 
     // ----------- Helpers -----------
-    private static String simpleName(String text) {
-        if (text == null || !text.matches("[A-Za-z_][A-Za-z0-9_]*")) return null;
-        return text;
-    }
-
     private boolean isTrackedDynamicSql(String text) {
         return dynamicSqlVars.containsKey(text);
     }
@@ -71,16 +66,6 @@ public class SQLInjectionConcatRule extends AnalysisRule {
         int dot = callable.lastIndexOf('.');
         String method = dot >= 0 ? callable.substring(dot + 1) : callable;
         return EXECUTE_METHODS.contains(method);
-    }
-
-    private static ParserRuleContext firstArgument(PythonParser.ArgumentsContext arguments) {
-        if (arguments == null || arguments.args() == null) return null;
-
-        PythonParser.ArgsContext args = arguments.args();
-        if (!args.expression().isEmpty()) return args.expression(0);
-        if (!args.assignment_expression().isEmpty()) return args.assignment_expression(0);
-        if (!args.starred_expression().isEmpty()) return args.starred_expression(0);
-        return null;
     }
 
     private boolean isDynamicSql(ParseTree node) {

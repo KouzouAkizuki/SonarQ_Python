@@ -17,9 +17,9 @@ public abstract class AnalysisRule extends PythonParserBaseListener {
 
     // ─────────── Funciones utiles - Compartidas ───────────
 
-    /** ¿El texto parece un literal de cadena Python? */
+    /** ¿El texto parece un literal de cadena Python? (delega en la fuente unica: SecurityRuleUtil) */
     protected static boolean isStringLit(String t) {
-        return t != null && t.replaceFirst("(?i)^[brurf]{0,3}", "").matches("^[\"'].*");
+        return SecurityRuleUtil.isStringOrBytesLiteral(t);
     }
 
     /** ¿Algún nodo del subárbol es instancia de {@code type}? */

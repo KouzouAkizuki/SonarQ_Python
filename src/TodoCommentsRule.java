@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
  * Nota: Los comentarios estan en el canal oculto, por lo que necesitamos
  * acceder al TokenStream directamente.
  */
-public class TodoCommentsRule extends AnalysisRule {
+public class TodoCommentsRule extends AnalysisRule implements TokenAwareRule {
 
     private static final Pattern TODO_PATTERN = Pattern.compile(
         "#\\s*(TODO|FIXME|HACK|XXX|BUG)\\s*:?\\s*(.+)",

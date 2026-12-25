@@ -50,9 +50,8 @@ public class RulesListener {
 
     public void analyze(ParseTree tree, CommonTokenStream tokens) {
         for (AnalysisRule r : rules) {
-            // TodoCommentsRule necesita acceso a los tokens para leer comentarios
-            if (r instanceof TodoCommentsRule) {
-                ((TodoCommentsRule) r).setTokenStream(tokens);
+            if (r instanceof TokenAwareRule ta) {
+                ta.setTokenStream(tokens);
             }
             ParseTreeWalker.DEFAULT.walk(r, tree);
         }

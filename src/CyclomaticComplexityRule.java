@@ -13,7 +13,6 @@ public class CyclomaticComplexityRule extends AnalysisRule {
     // ─────────── Variables ───────────
     private static final int CC_MEDIUM  = 10;
     private static final int CC_HIGH    = 20;
-    private static final int PARAM_MAX  =  7;
 
     private record Fn(String name, int line, boolean isLambda, int cc, int params) {
         Fn inc(int n) { return new Fn(name, line, isLambda, cc + n, params); }
@@ -30,9 +29,6 @@ public class CyclomaticComplexityRule extends AnalysisRule {
         else if (fn.cc() > CC_MEDIUM)
             flag(Severity.MEDIUM, fn.line(), 0, label(fn) + ": CC=" + fn.cc() + " — considerar refactorizar");
 
-        // ── Exceso de parámetros (solo funciones regulares) ──
-        if (!fn.isLambda() && fn.params() > PARAM_MAX)
-            flag(Severity.LOW   , fn.line(), 0, label(fn) + ": " + fn.params() + " parámetros — agrupar en dataclass/objeto");
     }
 
     private static <T extends ParserRuleContext> int countNodes(ParseTree node, Class<T> type) {
