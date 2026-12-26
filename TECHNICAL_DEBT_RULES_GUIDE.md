@@ -55,9 +55,9 @@ def process_user_data(user):
 
 **Detección:**
 - Contar líneas de código (sin comentarios/blancos)
-- Umbral: >50 líneas → MEDIUM, >100 líneas → HIGH
+- Umbral: >50 líneas → HIGH, >100 líneas → CRITICAL
 
-**Severidad:** MEDIUM/HIGH
+**Severidad:** HIGH/CRITICAL
 
 **Ejemplo:**
 ```python

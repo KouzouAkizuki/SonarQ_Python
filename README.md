@@ -289,7 +289,7 @@ Algunos ejemplos representativos:
 
 > **Nota:** los fixtures de demostración usados en versiones anteriores del README (`TestDemoVulnerable.py`, `TestDemoSeguro.py`, `TestPresentacionVulnerable.py`, `TestPresentacionSeguro.py`, `ejemplo_limpio.py`, `ejemplo_vulnerable.py`) **no existen** en el repositorio; las referencias a ellos se han corregido por los reales (`Test01.py`–`Test54.py`).
 
-Además, el directorio [`test/`](test/) contiene pares `*_Vulnerable.py` / `*_Secure.py` por regla (p. ej. `Test_SQLInjectionConcat_Vulnerable.py` / `Test_SQLInjectionConcat_Secure.py`) usados por los golden tests.
+Además, el directorio [`test/`](test/) contiene pares `*_Vulnerable.py` / `*_Secure.py` por regla (p. ej. `Test_SQLInjectionConcat_Vulnerable.py` / `Test_SQLInjectionConcat_Secure.py`). Los 9 pares de reglas cubiertos hoy por golden tests son: `CyclomaticComplexity`, `DeadCode`, `DangerousFileDelete`, `HardcodedCredentials`, `InsecureCookieConfig`, `InsecureYamlLoad`, `LongMethod`, `SQLInjectionConcat` y `UnsafeFilePermissions`; el resto de los archivos de `test/` son fixtures manuales de demostración.
 
 ---
 

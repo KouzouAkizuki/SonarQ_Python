@@ -14,7 +14,7 @@ Primera versión estable del analizador estático de seguridad y deuda técnica 
 - Suite de pruebas JUnit 5 (19 tests): golden files, formato de issue, utilidades de seguridad y reglas específicas.
 - Build Maven reproducible con generación del parser, cobertura JaCoCo y scripts multiplataforma (`build.sh`, `run_tests.sh`).
 - CI multiplataforma (GitHub Actions) con matriz Windows/Linux y JDK 17/21.
-- Documentación de contributing (`CONTRIBUTING.md`) y changelog (`CHANGELOG.md`).
+- Changelog (`CHANGELOG.md`).
 
 ### Changed
 - Licencia del repositorio alineada a AGPL-3.0 en la documentación (`README.md`).

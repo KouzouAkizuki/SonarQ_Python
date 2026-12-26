@@ -87,14 +87,13 @@ Detecta cookies creadas sin atributos de seguridad esenciales.
 
 ### 6. CyclomaticComplexity
 
-Analiza complejidad ciclomatica y exceso de parametros.
+Analiza complejidad ciclomatica.
 
 - **Clase:** `CyclomaticComplexityRule`
-- **Severidad:** `MEDIUM`, `HIGH` o `LOW` segun el caso.
+- **Severidad:** `MEDIUM` o `HIGH` segun el caso.
 - **Detecta:** funciones y lambdas con demasiados caminos de decision, usando
   estructuras como `if`, `elif`, `while`, `for`, `except`, `case`, operadores
   `and`/`or`, ternarios y filtros en comprehensions.
-- **Tambien detecta:** funciones regulares con mas de 7 parametros.
 - **Tests relacionados:** `input/Test03.py`, `input/Test10.py`
 
 ### 7. WeakHashAlgorithm
@@ -277,9 +276,12 @@ Detecta borrado de archivos con rutas controladas por el usuario.
 - `Test03.py`: cobertura de complejidad ciclomatica.
 - `Test04.py` a `Test06.py`: SQL injection por construccion dinamica de queries.
 - `Test07.py` a `Test09.py`: deserializacion insegura con pickle.
-- `Test10.py`: test integral que ejercita todas las 23 reglas implementadas,
-  incluyendo credenciales, SQL, deserializacion, YAML, cookies, complejidad,
-  criptografia, red/TLS/autenticacion y archivos/sistema operativo.
+- `Test10.py`: fixture de demostracion manual que combina flujos vulnerables y
+  seguros de las reglas de seguridad y complejidad (credenciales, SQL,
+  deserializacion, YAML, cookies, criptografia, red/TLS/autenticacion y
+  archivos/sistema operativo) en un unico archivo de plataforma administrativa.
+  No forma parte de la cobertura automatizada de golden tests; sirve para
+  inspeccion visual y ejecucion manual del CLI.
 - `Test11.py` a `Test13.py`: carga insegura de YAML.
 - `Test14.py` a `Test16.py`: configuracion insegura de cookies.
 - `Test17.py` y `Test18.py`: hashes debiles con MD5/SHA1.
@@ -371,60 +373,60 @@ configuracion, logging y exposicion de secretos.
 
 ### Web, sesiones y datos de usuario
 
-28. **MissingCSRFProtection:** detecta endpoints de escritura sin proteccion CSRF
+11. **MissingCSRFProtection:** detecta endpoints de escritura sin proteccion CSRF
     en frameworks como Flask, Django o formularios propios.
-29. **DebugModeEnabled:** detecta `debug=True`, `app.run(debug=True)` o
+12. **DebugModeEnabled:** detecta `debug=True`, `app.run(debug=True)` o
     configuraciones equivalentes activas.
-30. **InsecureCorsConfig:** detecta CORS permisivo como `origins="*"`,
+13. **InsecureCorsConfig:** detecta CORS permisivo como `origins="*"`,
     credenciales habilitadas con origen abierto o headers excesivamente amplios.
-31. **MissingInputValidation:** detecta flujos donde entrada de usuario llega a
+14. **MissingInputValidation:** detecta flujos donde entrada de usuario llega a
     operaciones sensibles sin validacion, parseo estricto o allowlists.
-32. **MassAssignmentRisk:** detecta asignacion directa de `request.json`,
+15. **MassAssignmentRisk:** detecta asignacion directa de `request.json`,
     `request.form` o diccionarios externos a modelos internos.
-33. **SensitiveDataExposureResponse:** detecta respuestas HTTP que devuelven
+16. **SensitiveDataExposureResponse:** detecta respuestas HTTP que devuelven
     tokens, passwords, claves privadas, stack traces o datos internos.
-34. **InsecureSessionConfig:** detecta configuraciones de sesion sin expiracion,
+17. **InsecureSessionConfig:** detecta configuraciones de sesion sin expiracion,
     cookies de sesion inseguras, secretos de sesion hardcodeados o sesiones
     firmadas con claves debiles.
 
 ### Logging, errores y exposicion de informacion
 
-35. **SecretInLogs:** detecta secretos, tokens, cookies, passwords o headers de
+18. **SecretInLogs:** detecta secretos, tokens, cookies, passwords o headers de
     autorizacion enviados a `print`, `logging`, trazas o excepciones.
-36. **VerboseErrorDisclosure:** detecta stack traces, mensajes de excepcion o
+19. **VerboseErrorDisclosure:** detecta stack traces, mensajes de excepcion o
     informacion interna devuelta directamente al usuario.
-37. **ExposedSensitiveConfiguration:** detecta endpoints internos, URIs de base
+20. **ExposedSensitiveConfiguration:** detecta endpoints internos, URIs de base
     de datos, claves de servicios, buckets, regiones o configuraciones sensibles
     hardcodeadas.
-38. **SourceMapOrDebugArtifactExposure:** detecta referencias a artefactos de
+21. **SourceMapOrDebugArtifactExposure:** detecta referencias a artefactos de
     depuracion, archivos `.env`, backups o rutas internas servidas por la app.
 
 ### Bases de datos y almacenamiento
 
-39. **HardcodedDatabaseCredentials:** detecta usuario, password, host, puerto o
+22. **HardcodedDatabaseCredentials:** detecta usuario, password, host, puerto o
     URIs de conexion escritos directamente en el codigo.
-40. **NoSQLInjection:** detecta consultas MongoDB/NoSQL construidas con objetos o
+23. **NoSQLInjection:** detecta consultas MongoDB/NoSQL construidas con objetos o
     operadores provenientes directamente del usuario.
-41. **LDAPInjection:** detecta filtros LDAP construidos con concatenacion o
+24. **LDAPInjection:** detecta filtros LDAP construidos con concatenacion o
     interpolacion de entrada externa.
-42. **TemplateQueryInjection:** detecta consultas en ORMs o motores de busqueda
+25. **TemplateQueryInjection:** detecta consultas en ORMs o motores de busqueda
     construidas como strings dinamicos, por ejemplo filtros Elasticsearch o SQL
     raw fuera de `execute()`.
-43. **UnsafeMigrationOrAdminOperation:** detecta operaciones destructivas como
+26. **UnsafeMigrationOrAdminOperation:** detecta operaciones destructivas como
     `DROP`, `TRUNCATE`, borrados masivos o migraciones expuestas a entrada
     externa.
 
 ### Dependencias y configuracion de entorno
 
-44. **DependencyConfusionRisk:** detecta instalacion dinamica de paquetes,
+27. **DependencyConfusionRisk:** detecta instalacion dinamica de paquetes,
     repositorios no confiables o referencias a dependencias sin pinning en
     configuraciones del proyecto.
-45. **InsecureSubprocessEnvironment:** detecta secretos pasados por variables de
+28. **InsecureSubprocessEnvironment:** detecta secretos pasados por variables de
     entorno a procesos hijos o entornos heredados sin control.
-46. **UnsafeEnvironmentDefaults:** detecta defaults inseguros como
+29. **UnsafeEnvironmentDefaults:** detecta defaults inseguros como
     `SECRET_KEY="dev"`, `ALLOWED_HOSTS=["*"]` o credenciales por defecto.
-47. **MissingSecurityHeaders:** detecta respuestas web sin headers como
+30. **MissingSecurityHeaders:** detecta respuestas web sin headers como
     `Content-Security-Policy`, `X-Frame-Options`, `Referrer-Policy` o
     `Strict-Transport-Security`.
-48. **InsecureDependencyDownload:** detecta descargas de ejecutables, scripts o
+31. **InsecureDependencyDownload:** detecta descargas de ejecutables, scripts o
     dependencias por HTTP o sin verificacion de integridad.
