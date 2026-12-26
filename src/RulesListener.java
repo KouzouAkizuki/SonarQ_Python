@@ -13,40 +13,7 @@ import java.util.stream.Collectors;
  */
 public class RulesListener {
 
-    private final List<AnalysisRule> rules = List.of(
-            new HardcodedCredentialsRule(),
-            new SQLInjectionConcatRule(),
-            new InsecureDeserializationPickleRule(),
-            new InsecureYamlLoadRule(),
-            new InsecureCookieConfigRule(),
-            new WeakHashAlgorithmRule(),
-            new InsecureRandomForSecretsRule(),
-            new WeakCryptographyModeRule(),
-            new HardcodedCryptoKeyRule(),
-            new InsecurePasswordHashingRule(),
-            new JWTWeakConfigurationRule(),
-            new TLSVerificationDisabledRule(),
-            new InsecureHttpUsageRule(),
-            new RequestsWithoutTimeoutRule(),
-            new BasicAuthOverHttpRule(),
-            new OpenRedirectRule(),
-            new PathTraversalRule(),
-            new FileOverwriteRiskRule(),
-            new InsecureTempFileUsageRule(),
-            new UnsafeArchiveExtractionRule(),
-            new UnsafeFilePermissionsRule(),
-            new DangerousFileDeleteRule(),
-            new DeepNestingRule(),
-            new CyclomaticComplexityRule(),
-            new LongMethodRule(),
-            new MagicNumbersRule(),
-            new TodoCommentsRule(),
-            new CodeDuplicationRule(),
-            new LongParameterListRule(),
-            new GlobalVariableRule(),
-            new UnusedImportsRule(),
-            new DeadCodeRule()
-    );
+    private final List<AnalysisRule> rules = RuleFactory.create();
 
     public void analyze(ParseTree tree, CommonTokenStream tokens) {
         for (AnalysisRule r : rules) {
