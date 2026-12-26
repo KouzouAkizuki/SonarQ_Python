@@ -36,30 +36,34 @@ public class RulesListener {
     private static final String SEP = "─".repeat(70);
 
     public int report() {
+        return report(System.out);
+    }
+
+    public int report(java.io.PrintStream out) {
         var issues = issues();
-        System.out.println(SEP);
+        out.println(SEP);
         if (issues.isEmpty()) {
-            System.out.println("OK: Sin incidencias detectadas.");
-            System.out.println("Deuda técnica total: 0min");
+            out.println("OK: Sin incidencias detectadas.");
+            out.println("Deuda técnica total: 0min");
         } else {
-            issues.forEach(i -> System.out.println("  " + i));
-            System.out.println(SEP);
+            issues.forEach(i -> out.println("  " + i));
+            out.println(SEP);
 
             var counts = issues.stream()
                     .collect(Collectors.groupingBy(Issue::severity, Collectors.counting()));
-            System.out.print("  Total: " + issues.size() + "  |  ");
+            out.print("  Total: " + issues.size() + "  |  ");
             Arrays.stream(Severity.values())
                     .filter(counts::containsKey)
-                    .forEach(s -> System.out.print(s + ": " + counts.get(s) + "  "));
-            System.out.println();
+                    .forEach(s -> out.print(s + ": " + counts.get(s) + "  "));
+            out.println();
             
             // Calcular deuda técnica total
             int totalMinutes = issues.stream()
                     .mapToInt(Issue::getEstimatedMinutes)
                     .sum();
-            System.out.println("  Deuda técnica total: " + Issue.formatMinutesToTime(totalMinutes));
+            out.println("  Deuda técnica total: " + Issue.formatMinutesToTime(totalMinutes));
         }
-        System.out.println(SEP);
+        out.println(SEP);
         // Exit code: 1 si hay CRITICAL o HIGH, 0 si no
         return issues.stream().anyMatch(i -> i.severity().ordinal() < Severity.MEDIUM.ordinal()) ? 1 : 0;
     }
