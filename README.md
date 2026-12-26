@@ -39,7 +39,7 @@
 
 Las vulnerabilidades de seguridad y la deuda técnica son dos de las principales causas de fallos en software en producción. Detectarlas manualmente es lento e inconsistente.
 
-Este proyecto implementa un analizador estático para Python inspirado en SonarQube, el cual analiza un archivo .py, recorre su árbol sintáctico con ANTLR4 para parsear código Python 3.13 y aplicar **38 reglas** de análisis organizadas en 7 categorías. y reporta tanto vulnerabilidades de seguridad, como problemas de calidad clasificados por severidad, sin ejecutar el código.
+Este proyecto implementa un analizador estático para Python inspirado en SonarQube, el cual analiza un archivo .py, recorre su árbol sintáctico con ANTLR4 para parsear código Python 3.13 y aplicar **32 reglas** de análisis organizadas en 7 categorías, y reporta tanto vulnerabilidades de seguridad, como problemas de calidad clasificados por severidad, sin ejecutar el código.
 
 
 ### 🔐 1. Autenticación & Credenciales (4 reglas)
@@ -88,7 +88,7 @@ Este proyecto implementa un analizador estático para Python inspirado en SonarQ
 - **DeadCode** - Código que nunca se ejecuta (after return, if False)
 - **TodoComments** - Comentarios TODO/FIXME/HACK/XXX/BUG
 
-**Total: 38 reglas** (23 seguridad + 10 calidad + 5 soporte)
+**Total: 32 reglas** (22 seguridad + 6 calidad + 3 soporte + 1 comentarios)
 
 ---
 
@@ -116,7 +116,7 @@ SonarQ_Python/
 │   ├── PythonLexer.g4
 │   ├── PythonParser.g4
 │   └── PythonLexerBase.java    # Superclase del lexer (MIT, R. Einhorn)
-├── src/                        # Código fuente Java (38 reglas)
+├── src/                        # Código fuente Java (32 reglas)
 │   ├── Main.java               # Punto de entrada
 │   ├── RulesListener.java      # Orquestador de reglas
 │   ├── AnalysisRule.java       # Clase base para reglas
@@ -124,7 +124,7 @@ SonarQ_Python/
 │   ├── Severity.java           # Niveles de severidad
 │   ├── SecurityRuleUtil.java   # Utilidades compartidas
 │   │
-│   ├── # Reglas de Seguridad (23 reglas)
+│   ├── # Reglas de Seguridad (22 reglas; DeepNestingRule se cuenta en Calidad)
 │   ├── SQLInjectionConcatRule.java
 │   ├── InsecureYamlLoadRule.java
 │   ├── WeakHashAlgorithmRule.java
@@ -148,7 +148,7 @@ SonarQ_Python/
 │   ├── UnsafeArchiveExtractionRule.java
 │   ├── UnsafeFilePermissionsRule.java
 │   │
-│   └── # Reglas de Calidad de Código (10 reglas)
+│   └── # Reglas de Calidad de Código (6 reglas) + Soporte (3 reglas)
 │       ├── CyclomaticComplexityRule.java
 │       ├── LongMethodRule.java
 │       ├── LongParameterListRule.java
@@ -216,153 +216,88 @@ mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
 
 ### Ejemplos de Uso
 
-#### 1. Analizar Código Vulnerable (Demo Simple)
+> **Nota:** los ejemplos usan los fixtures reales del repositorio (`input/Test01.py`–`Test54.py`). Las salidas mostradas corresponden a la ejecución real del analizador; la barra separadora `─` puede renderizarse de forma distinta según la consola (ver [Encoding UTF-8](#encoding-utf-8)).
+
+#### 1. Analizar Código con Vulnerabilidades (fixture con casos de credenciales y SQL injection)
 ```powershell
 mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
 ```
 
 **Salida Esperada:**
 ```
-Analizando: input/TestDemoVulnerable.py
-
-Issues encontrados (ordenados por severidad):
-
-[CRITICAL ] SQLInjectionConcat            linea 18:4 - Consulta SQL construida por concatenacion antes de ejecutarse [60min]
-
-Total: 1 issues
-Tiempo estimado de corrección: 1h
+──────────────────────────────────────────────────────────────────────
+  [CRITICAL] HardcodedCredentials           linea 8:0 - Credencial hardcodeada en 'DB_PASSWORD' [1h]
+  [CRITICAL] HardcodedCredentials           linea 9:0 - Credencial hardcodeada en 'API_KEY' [1h]
+  [CRITICAL] HardcodedCryptoKey             linea 9:0 - Clave, IV, nonce o salt criptografico hardcodeado en 'API_KEY' [1h]
+  [CRITICAL] SQLInjectionConcat             linea 19:4 - Consulta SQL construida por variable 'query' construida dinamicamente antes de ejecutarse [1h]
+──────────────────────────────────────────────────────────────────────
+  Total: 4  |  CRITICAL: 4
+  Deuda técnica total: 4h
+──────────────────────────────────────────────────────────────────────
 ```
+Código de salida: **1** (hay issues CRITICAL/HIGH).
 
-#### 2. Analizar Código Seguro (Demo Simple)
+#### 2. Analizar Suite de Casos de Credenciales Hardcodeadas
 ```powershell
 mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test02.py"
 ```
 
 **Salida Esperada:**
 ```
-Analizando: input/TestDemoSeguro.py
-
-Issues encontrados (ordenados por severidad):
-
-Total: 0 issues
-Tiempo estimado de corrección: 0min
+  [CRITICAL] HardcodedCredentials           linea 8:0 - Credencial hardcodeada en 'password' [1h]
+  [CRITICAL] HardcodedCredentials           linea 12:0 - Credencial hardcodeada en 'API_KEY' [1h]
+  [CRITICAL] HardcodedCryptoKey             linea 12:0 - Clave, IV, nonce o salt criptografico hardcodeado en 'API_KEY' [1h]
+  [... 18 issues CRITICAL y 2 LOW en total ...]
+  Total: 20  |  CRITICAL: 18  LOW: 2
+  Deuda técnica total: 2d 2h 10min
 ```
 
-#### 3. Analizar Código Vulnerable Completo
+#### 3. Analizar una Suite de Deuda Técnica (casos múltiples)
+```powershell
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test53.py"
+```
+
+**Salida Esperada (extracto):**
+```
+  [MEDIUM] DeepNesting                     linea 121:20 - Anidamiento de 5 niveles - considerar simplificar [30min]
+  [MEDIUM] LongParameterList               linea 160:0 - Funcion 'funcion_con_demasiados_parametros' con 8 parametros (>5) [30min]
+  [... mas issues MEDIUM/LOW de complejidad, duplicacion, etc. ...]
+  Total: ...  |  MEDIUM: ...  LOW: ...
+  Deuda técnica total: ...
+```
+Cada suite en `input/` cubre un conjunto distinto de reglas (credenciales, YAML, criptografía, complejidad, duplicación, etc.); ver la lista completa en [Archivos de Prueba Incluidos](#archivos-de-prueba-incluidos).
+
+#### 4. Analizar una Suite de Código Seguro
 ```powershell
 mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
-```
-
-**Salida Esperada:**
-```
-Analizando: input/TestPresentacionVulnerable.py
-
-Issues encontrados (ordenados por severidad):
-
-[CRITICAL ] SQLInjectionConcat            linea 37:12 - Consulta SQL construida por concatenacion antes de ejecutarse [60min]
-[CRITICAL ] SQLInjectionConcat            linea 42:12 - Consulta SQL construida por f-string con interpolacion antes de ejecutarse [60min]
-[CRITICAL ] SQLInjectionConcat            linea 47:12 - Consulta SQL construida por format() antes de ejecutarse [60min]
-[CRITICAL ] SQLInjectionConcat            linea 53:12 - Consulta SQL construida por formateo con % antes de ejecutarse [60min]
-[CRITICAL ] SQLInjectionConcat            linea 155:4 - Consulta SQL construida por concatenacion antes de ejecutarse [60min]
-[CRITICAL ] WeakCryptographyMode          linea 102:17 - Modo criptografico inseguro ECB usado para cifrado [60min]
-[CRITICAL ] WeakCryptographyMode          linea 204:13 - Modo criptografico inseguro ECB usado para cifrado [60min]
-[HIGH     ] InsecureYamlLoad              linea 65:16 - Carga YAML insegura: yaml.load() sin SafeLoader/safe_load [30min]
-[HIGH     ] InsecureYamlLoad              linea 132:16 - Carga YAML insegura: yaml.load() sin SafeLoader/safe_load [30min]
-[HIGH     ] InsecureYamlLoad              linea 136:16 - Carga YAML insegura: yaml.full_load() permite construir objetos Python mas alla de tipos seguros [30min]
-[HIGH     ] InsecureYamlLoad              linea 140:16 - Carga YAML insegura: yaml.unsafe_load() permite deserializacion insegura de objetos [30min]
-[HIGH     ] WeakHashAlgorithm             linea 73:16 - Algoritmo de hash debil usado en contexto de seguridad: MD5/SHA1 [30min]
-[HIGH     ] WeakHashAlgorithm             linea 76:16 - Algoritmo de hash debil usado en contexto de seguridad: MD5/SHA1 [30min]
-[HIGH     ] WeakHashAlgorithm             linea 185:4 - Algoritmo de hash debil usado en contexto de seguridad: MD5/SHA1 [30min]
-[HIGH     ] WeakHashAlgorithm             linea 188:4 - Algoritmo de hash debil usado en contexto de seguridad: MD5/SHA1 [30min]
-[HIGH     ] WeakHashAlgorithm             linea 191:4 - Algoritmo de hash debil usado en contexto de seguridad: MD5/SHA1 [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 86:12 - Generador no criptografico usado para crear secreto en 'session_token' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 89:12 - Generador no criptografico usado para crear secreto en 'api_key' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 92:12 - Generador no criptografico usado para crear secreto en 'reset_code' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 95:12 - Generador no criptografico usado para crear secreto en 'otp' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 169:4 - Generador no criptografico usado para crear secreto en 'secret_key' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 170:4 - Generador no criptografico usado para crear secreto en 'password' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 171:4 - Generador no criptografico usado para crear secreto en 'pin' [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 172:4 - Generador no criptografico usado para crear secreto en 'nonce' [30min]
-[HIGH     ] WeakCryptographyMode          linea 107:17 - Modo CBC usado sin autenticacion visible del ciphertext [30min]
-
-Total: 25 issues
-Tiempo estimado de corrección: 16h 30min
-```
-
-#### 4. Analizar Código Seguro Completo
-```powershell
-mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test02.py"
-```
-
-**Salida Esperada:**
-```
-Analizando: input/TestPresentacionSeguro.py
-
-Issues encontrados (ordenados por severidad):
-
-Total: 0 issues
-Tiempo estimado de corrección: 0min
 ```
 
 ---
 
 ## Archivos de Prueba Incluidos
 
-### Archivos de Demostración Simple
+El repositorio incluye **54 fixtures** en [`input/`](input/): `Test01.py`–`Test54.py`. Cada archivo cubre un conjunto de reglas (credenciales, YAML, criptografía, complejidad, duplicación, deuda técnica, etc.) y se usa tanto para demostración manual como en las pruebas golden de [`src/test/java/GoldenFileTest.java`](src/test/java/GoldenFileTest.java).
 
-#### `TestDemoVulnerable.py`
-Ejemplo simple de **SQL Injection** mediante concatenación de strings.
-- **Línea 18:** Construcción vulnerable de query SQL
-- **Vulnerabilidad:** `query = "SELECT * FROM users WHERE username = '" + username + "'"`
+Algunos ejemplos representativos:
 
-#### `TestDemoSeguro.py`
-Versión corregida usando **consultas parametrizadas**.
-- **Línea 18:** Uso seguro de placeholders
-- **Corrección:** `query = "SELECT * FROM users WHERE username = ?"`
+| Fixture | Contenido |
+|---------|-----------|
+| `input/Test01.py` | Credenciales hardcodeadas + SQL Injection por concatenación (caso base del proyecto) |
+| `input/Test02.py` | Suite exhaustiva de `HardcodedCredentials` (casos positivos y negativos) |
+| `input/Test03.py` | Complejidad ciclomática (`CyclomaticComplexity`) |
+| `input/Test53.py` | Deuda técnica: parámetros excesivos, anidamiento, duplicación, complejidad |
 
-### Archivos de Presentación Completos
+> **Nota:** los fixtures de demostración usados en versiones anteriores del README (`TestDemoVulnerable.py`, `TestDemoSeguro.py`, `TestPresentacionVulnerable.py`, `TestPresentacionSeguro.py`, `ejemplo_limpio.py`, `ejemplo_vulnerable.py`) **no existen** en el repositorio; las referencias a ellos se han corregido por los reales (`Test01.py`–`Test54.py`).
 
-#### `TestPresentacionVulnerable.py`
-Función compleja con **múltiples vulnerabilidades** de seguridad:
-1. **SQL Injection** (líneas 37, 42, 47, 53, 155)
-   - Concatenación directa: `"SELECT * FROM users WHERE username = '" + username + "'"`
-   - F-strings: `f"INSERT INTO users VALUES ('{username}')"`
-   - format(): `"DELETE FROM users WHERE id = {}".format(user_id)`
-   - % formatting: `"UPDATE users SET password = '%s'" % password`
-
-2. **Insecure YAML Load** (líneas 65, 132, 136, 140)
-   - `yaml.load(f)` sin SafeLoader
-   - `yaml.full_load(f)` permite objetos complejos
-   - `yaml.unsafe_load(f)` deserialización insegura
-
-3. **Weak Hash Algorithm** (líneas 73, 76, 185, 188, 191)
-   - `hashlib.md5()` para contraseñas
-   - `hashlib.sha1()` para tokens
-
-4. **Insecure Random for Secrets** (líneas 86, 89, 92, 95, 169-172)
-   - `random.randint()` para tokens de sesión
-   - `random.choice()` para PINs
-   - `random.randbytes()` para nonces
-
-5. **Weak Cryptography Mode** (líneas 102, 107, 204)
-   - `AES.MODE_ECB` (inseguro)
-   - `AES.MODE_CBC` sin autenticación
-
-#### `TestPresentacionSeguro.py`
-Versión corregida con **implementaciones seguras**:
-1. **SQL Injection:** Consultas parametrizadas con `?`
-2. **YAML Load:** `yaml.safe_load()` o `yaml.load(f, Loader=yaml.SafeLoader)`
-3. **Hash Algorithm:** `hashlib.sha256()`, `hashlib.sha512()`, `hashlib.blake2b()`
-4. **Random for Secrets:** `secrets.token_hex()`, `secrets.token_urlsafe()`, `secrets.randbits()`
-5. **Cryptography Mode:** `AES.MODE_GCM` con autenticación integrada
+Además, el directorio [`test/`](test/) contiene pares `*_Vulnerable.py` / `*_Secure.py` por regla (p. ej. `Test_SQLInjectionConcat_Vulnerable.py` / `Test_SQLInjectionConcat_Secure.py`) usados por los golden tests.
 
 ---
 
 ## Alcance del Proyecto
 
-### Reglas Implementadas (38 Total)
+### Reglas Implementadas (32 Total)
 
-#### A. Reglas de Seguridad (23 reglas)
+#### A. Reglas de Seguridad (22 reglas)
 
 1. **SQLInjectionConcatRule** - SQL Injection mediante concatenación
 2. **InsecureYamlLoadRule** - Carga insegura de YAML
@@ -386,25 +321,27 @@ Versión corregida con **implementaciones seguras**:
 20. **InsecureTempFileUsageRule** - Archivos temporales inseguros
 21. **UnsafeArchiveExtractionRule** - Extracción de archivos sin validar (Zip Slip)
 22. **UnsafeFilePermissionsRule** - Permisos de archivo demasiado amplios
-23. **DeepNestingRule** - Anidamiento excesivo (>4 niveles)
 
-#### B. Reglas de Calidad de Código (10 reglas)
+#### B. Reglas de Calidad de Código (6 reglas)
 
-24. **CyclomaticComplexityRule** - Complejidad ciclomática alta (>10)
-25. **LongMethodRule** - Métodos largos (>50 líneas)
-26. **LongParameterListRule** - Listas de parámetros largas (>5)
-27. **DeepNestingRule** - Anidamiento profundo (>4 niveles)
-28. **CodeDuplicationRule** - Código duplicado (≥5 líneas)
-29. **MagicNumbersRule** - Números mágicos sin constantes
-30. **GlobalVariableRule** - Uso de variables globales
-31. **UnusedImportsRule** - Imports no utilizados
-32. **DeadCodeRule** - Código muerto (unreachable)
-33. **TodoCommentsRule** - Comentarios TODO/FIXME/HACK/BUG
+23. **CyclomaticComplexityRule** - Complejidad ciclomática alta (>10)
+24. **LongMethodRule** - Métodos largos (>50 líneas)
+25. **LongParameterListRule** - Listas de parámetros largas (>5)
+26. **DeepNestingRule** - Anidamiento profundo (>4 niveles)
+27. **CodeDuplicationRule** - Código duplicado (≥5 líneas)
+28. **MagicNumbersRule** - Números mágicos sin constantes
+
+#### C. Reglas de Soporte (3 reglas) + Comentarios
+
+29. **GlobalVariableRule** - Uso de variables globales
+30. **UnusedImportsRule** - Imports no utilizados
+31. **DeadCodeRule** - Código muerto (unreachable)
+32. **TodoCommentsRule** - Comentarios TODO/FIXME/HACK/BUG
 
 ### Características del Analizador
 
 - **Análisis estático completo** sin ejecutar el código
-- **38 reglas** de análisis (23 seguridad + 10 calidad + 5 adicionales)
+- **32 reglas** de análisis (22 seguridad + 6 calidad + 3 soporte + 1 comentarios)
 - **5 niveles de severidad**: CRITICAL, HIGH, MEDIUM, LOW, INFO
 - **Cálculo de deuda técnica** en formato SonarQube (días, horas, minutos)
 - **Soporte Python 3.13** con gramática ANTLR actualizada
@@ -568,7 +505,7 @@ Este es un proyecto académico para demostración de análisis de seguridad est�
 - **Semgrep** (análisis estático multi-lenguaje)
 
 ### Archivos de Prueba
-Los archivos `TestDemoVulnerable.py` y `TestPresentacionVulnerable.py` contienen **vulnerabilidades intencionales** con fines educativos. **NO usar este código en producción.**
+Los archivos de [`input/`](input/) (`Test01.py`–`Test54.py`) contienen **vulnerabilidades intencionales** con fines educativos. **NO usar este código en producción.**
 
 ### Limitaciones
 - Análisis estático básico (no ejecuta el código)
@@ -587,74 +524,65 @@ Los archivos `TestDemoVulnerable.py` y `TestPresentacionVulnerable.py` contienen
 
 ## Ejemplos de Entrada y Salida
 
-### Ejemplo 1: Archivo Limpio
+### Ejemplo 1: Archivo con Vulnerabilidades
 
-**Entrada:** `input/ejemplo_limpio.py`
+**Entrada:** `input/Test01.py`
 ```python
+# archivo: app.py
 import sqlite3
+from flask import Flask, request
 
-def buscar_usuario(username):
-    conn = sqlite3.connect('db.sqlite')
+app = Flask(__name__)
+
+# Credenciales hardcoded
+DB_PASSWORD = "admin123"
+API_KEY = "sk_live_51HxYz2KqP9vN8X7K"
+
+# SQL Injection vulnerable
+@app.route('/user')
+def get_user():
+    user_id = request.args.get('id')
+    conn = sqlite3.connect('users.db')
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
-    return cursor.fetchall()
+    # Concatenación directa - VULNERABLE
+    query = "SELECT * FROM users WHERE id = '" + user_id + "'"
+    cursor.execute(query)
+    result = cursor.fetchone()
+    return str(result)
 ```
 
 **Comando:**
 ```powershell
-mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/ejemplo_limpio.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test01.py"
 ```
 
 **Salida:**
 ```
-Analizando: input/ejemplo_limpio.py
-
-Issues encontrados (ordenados por severidad):
-
-Total: 0 issues
-Tiempo estimado de corrección: 0min
+  [CRITICAL] HardcodedCredentials           linea 8:0 - Credencial hardcodeada en 'DB_PASSWORD' [1h]
+  [CRITICAL] HardcodedCredentials           linea 9:0 - Credencial hardcodeada en 'API_KEY' [1h]
+  [CRITICAL] HardcodedCryptoKey             linea 9:0 - Clave, IV, nonce o salt criptografico hardcodeado en 'API_KEY' [1h]
+  [CRITICAL] SQLInjectionConcat             linea 19:4 - Consulta SQL construida por variable 'query' construida dinamicamente antes de ejecutarse [1h]
+  Total: 4  |  CRITICAL: 4
+  Deuda técnica total: 4h
 ```
+Código de salida: **1** (hay issues CRITICAL/HIGH).
 
-### Ejemplo 2: Archivo con Vulnerabilidades
+### Ejemplo 2: Suite de Casos de Credenciales
 
-**Entrada:** `input/ejemplo_vulnerable.py`
-```python
-import sqlite3
-import hashlib
-import random
-
-def procesar_usuario(username, password):
-    # SQL Injection
-    conn = sqlite3.connect('db.sqlite')
-    query = "SELECT * FROM users WHERE username = '" + username + "'"
-    conn.execute(query)
-    
-    # Weak Hash
-    pwd_hash = hashlib.md5(password.encode()).hexdigest()
-    
-    # Insecure Random
-    token = str(random.randint(100000, 999999))
-    
-    return token
-```
+**Entrada:** `input/Test02.py` (suite de casos de `HardcodedCredentials` con asignaciones directas, atributos, subscript y prefijos de literal)
 
 **Comando:**
 ```powershell
-mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/ejemplo_vulnerable.py"
+mvn -q compile exec:java -Dexec.mainClass=Main -Dexec.args="input/Test02.py"
 ```
 
-**Salida:**
+**Salida (extracto):**
 ```
-Analizando: input/ejemplo_vulnerable.py
-
-Issues encontrados (ordenados por severidad):
-
-[CRITICAL ] SQLInjectionConcat            linea 9:4 - Consulta SQL construida por concatenacion antes de ejecutarse [60min]
-[HIGH     ] WeakHashAlgorithm             linea 12:4 - Algoritmo de hash debil usado en contexto de seguridad: MD5/SHA1 [30min]
-[HIGH     ] InsecureRandomForSecrets      linea 15:4 - Generador no criptografico usado para crear secreto en 'token' [30min]
-
-Total: 3 issues
-Tiempo estimado de corrección: 2h
+  [CRITICAL] HardcodedCredentials           linea 8:0 - Credencial hardcodeada en 'password' [1h]
+  [CRITICAL] HardcodedCredentials           linea 12:0 - Credencial hardcodeada en 'API_KEY' [1h]
+  [... 18 issues CRITICAL y 2 LOW en total ...]
+  Total: 20  |  CRITICAL: 18  LOW: 2
+  Deuda técnica total: 2d 2h 10min
 ```
 
 ---
@@ -663,9 +591,9 @@ Tiempo estimado de corrección: 2h
 
 Este proyecto fue desarrollado como parte de un análisis de seguridad académico para Python.
 
-**Versión:** 1.0  
-**Fecha:** Junio 2026  
-**Licencia:** MIT
+**Versión:** 1.0
+**Fecha:** Junio 2026
+**Licencia:** AGPL-3.0 (ver [LICENSE](LICENSE))
 
 ---
 
