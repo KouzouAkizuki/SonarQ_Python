@@ -13,45 +13,12 @@ import java.util.stream.Collectors;
  */
 public class RulesListener {
 
-    private final List<AnalysisRule> rules = List.of(
-            new HardcodedCredentialsRule(),
-            new SQLInjectionConcatRule(),
-            new InsecureDeserializationPickleRule(),
-            new InsecureYamlLoadRule(),
-            new InsecureCookieConfigRule(),
-            new WeakHashAlgorithmRule(),
-            new InsecureRandomForSecretsRule(),
-            new WeakCryptographyModeRule(),
-            new HardcodedCryptoKeyRule(),
-            new InsecurePasswordHashingRule(),
-            new JWTWeakConfigurationRule(),
-            new TLSVerificationDisabledRule(),
-            new InsecureHttpUsageRule(),
-            new RequestsWithoutTimeoutRule(),
-            new BasicAuthOverHttpRule(),
-            new OpenRedirectRule(),
-            new PathTraversalRule(),
-            new FileOverwriteRiskRule(),
-            new InsecureTempFileUsageRule(),
-            new UnsafeArchiveExtractionRule(),
-            new UnsafeFilePermissionsRule(),
-            new DangerousFileDeleteRule(),
-            new CyclomaticComplexityRule(),
-            new LongMethodRule(),
-            new MagicNumbersRule(),
-            new TodoCommentsRule(),
-            new CodeDuplicationRule(),
-            new LongParameterListRule(),
-            new GlobalVariableRule(),
-            new UnusedImportsRule(),
-            new DeadCodeRule()
-    );
+    private final List<AnalysisRule> rules = RuleFactory.create();
 
     public void analyze(ParseTree tree, CommonTokenStream tokens) {
         for (AnalysisRule r : rules) {
-            // TodoCommentsRule necesita acceso a los tokens para leer comentarios
-            if (r instanceof TodoCommentsRule) {
-                ((TodoCommentsRule) r).setTokenStream(tokens);
+            if (r instanceof TokenAwareRule ta) {
+                ta.setTokenStream(tokens);
             }
             ParseTreeWalker.DEFAULT.walk(r, tree);
         }
@@ -69,30 +36,34 @@ public class RulesListener {
     private static final String SEP = "─".repeat(70);
 
     public int report() {
+        return report(System.out);
+    }
+
+    public int report(java.io.PrintStream out) {
         var issues = issues();
-        System.out.println(SEP);
+        out.println(SEP);
         if (issues.isEmpty()) {
-            System.out.println("OK: Sin incidencias detectadas.");
-            System.out.println("Deuda técnica total: 0min");
+            out.println("OK: Sin incidencias detectadas.");
+            out.println("Deuda técnica total: 0min");
         } else {
-            issues.forEach(i -> System.out.println("  " + i));
-            System.out.println(SEP);
+            issues.forEach(i -> out.println("  " + i));
+            out.println(SEP);
 
             var counts = issues.stream()
                     .collect(Collectors.groupingBy(Issue::severity, Collectors.counting()));
-            System.out.print("  Total: " + issues.size() + "  |  ");
+            out.print("  Total: " + issues.size() + "  |  ");
             Arrays.stream(Severity.values())
                     .filter(counts::containsKey)
-                    .forEach(s -> System.out.print(s + ": " + counts.get(s) + "  "));
-            System.out.println();
+                    .forEach(s -> out.print(s + ": " + counts.get(s) + "  "));
+            out.println();
             
             // Calcular deuda técnica total
             int totalMinutes = issues.stream()
                     .mapToInt(Issue::getEstimatedMinutes)
                     .sum();
-            System.out.println("  Deuda técnica total: " + Issue.formatMinutesToTime(totalMinutes));
+            out.println("  Deuda técnica total: " + Issue.formatMinutesToTime(totalMinutes));
         }
-        System.out.println(SEP);
+        out.println(SEP);
         // Exit code: 1 si hay CRITICAL o HIGH, 0 si no
         return issues.stream().anyMatch(i -> i.severity().ordinal() < Severity.MEDIUM.ordinal()) ? 1 : 0;
     }

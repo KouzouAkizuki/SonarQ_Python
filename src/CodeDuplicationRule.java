@@ -9,6 +9,12 @@ import java.util.*;
 public class CodeDuplicationRule extends AnalysisRule {
 
     private static final int MIN_DUPLICATE_LINES = 5;
+
+    private static final Set<String> PY_KEYWORDS = Set.of(
+        "if","elif","else","for","while","return","def","class","import","from",
+        "with","try","except","finally","in","not","and","or","pass","break",
+        "continue","lambda","yield","raise","assert","del","global","nonlocal",
+        "async","await","match","case","True","False","None");
     private final List<CodeBlock> codeBlocks = new ArrayList<>();
     
     private record CodeBlock(String signature, int startLine, int endLine, String context) {}
@@ -84,8 +90,14 @@ public class CodeDuplicationRule extends AnalysisRule {
             return "";
         }
         
-        // Normalizar: mantener palabras clave y operadores, reemplazar identificadores
+        // Normalizar identificadores de usuario, preservando palabras clave
+        for (String kw : PY_KEYWORDS) {
+            text = text.replaceAll("\\b" + kw + "\\b", "\u0000" + kw + "\u0000");
+        }
         text = text.replaceAll("\\b[a-zA-Z_][a-zA-Z0-9_]*\\b", "VAR");
+        for (String kw : PY_KEYWORDS) {
+            text = text.replace("\u0000" + kw + "\u0000", kw);
+        }
         text = text.replaceAll("\\d+", "NUM");
         text = text.replaceAll("\"[^\"]*\"", "STR");
         text = text.replaceAll("'[^']*'", "STR");

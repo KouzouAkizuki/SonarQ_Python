@@ -12,7 +12,7 @@ public class InsecureDeserializationPickleRule extends AnalysisRule {
 
     // ----------- Metodos -----------
     private void rememberSource(String target, ParserRuleContext value) {
-        String variable = simpleName(target);
+        String variable = SecurityRuleUtil.simpleName(target);
         if (variable == null) return;
 
         String reason = sourceReason(value);
@@ -36,7 +36,7 @@ public class InsecureDeserializationPickleRule extends AnalysisRule {
         String callable = ctx.primary().getText();
         if (!isDangerousPickleCall(callable)) return;
 
-        ParserRuleContext firstArg = firstArgument(ctx.arguments());
+        ParserRuleContext firstArg = SecurityRuleUtil.firstArgument(ctx.arguments());
         if (firstArg == null) return;
 
         String reason = sourceReason(firstArg);
@@ -50,11 +50,6 @@ public class InsecureDeserializationPickleRule extends AnalysisRule {
     }
 
     // ----------- Helpers -----------
-    private static String simpleName(String text) {
-        if (text == null || !text.matches("[A-Za-z_][A-Za-z0-9_]*")) return null;
-        return text;
-    }
-
     private static boolean isDangerousPickleCall(String callable) {
         return callable.endsWith("pickle.load")
                 || callable.endsWith("pickle.loads")
@@ -108,16 +103,6 @@ public class InsecureDeserializationPickleRule extends AnalysisRule {
                 || text.contains("socket.")
                 || text.contains("get_data(")
                 || text.contains("get_json(");
-    }
-
-    private static ParserRuleContext firstArgument(PythonParser.ArgumentsContext arguments) {
-        if (arguments == null || arguments.args() == null) return null;
-
-        PythonParser.ArgsContext args = arguments.args();
-        if (!args.expression().isEmpty()) return args.expression(0);
-        if (!args.assignment_expression().isEmpty()) return args.assignment_expression(0);
-        if (!args.starred_expression().isEmpty()) return args.starred_expression(0);
-        return null;
     }
 
     // ----------- Overrides -----------
